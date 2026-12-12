@@ -5,13 +5,18 @@ name: Build WebDriverAgent (.ipa)
 # Windows with Sideloadly (no Mac needed for signing).
 #
 # Trigger it manually from the GitHub "Actions" tab -> "Build WebDriverAgent" -> "Run workflow".
+#
+# iOS 27 notes:
+#  - Built with the Xcode 27 image, so the app uses the iOS 27 SDK.
+#  - The runner app must NOT contain its own XCTest frameworks on iOS 17+.
+#    It loads them from the device instead. Embedded copies make it abort at launch.
 
 on:
   workflow_dispatch:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: xcode-27
     steps:
       - name: Checkout WebDriverAgent
         uses: actions/checkout@v4
@@ -27,20 +32,23 @@ jobs:
             -scheme WebDriverAgentRunner \
             -destination 'generic/platform=iOS' \
             -derivedDataPath ./build \
+            IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
+            OTHER_LDFLAGS='-Wl,-client_name,XCTest' \
             | xcbeautify || true
 
       - name: Package .app into an unsigned .ipa
         run: |
-          # Find the runner app that xcodebuild produced.
           APP_PATH=$(find ./build -name "WebDriverAgentRunner-Runner.app" -type d | head -n 1)
           echo "Found: $APP_PATH"
           if [ -z "$APP_PATH" ]; then echo "::error::Runner app not found"; exit 1; fi
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          # Remove debug symbol bundles. Sideloadly fails to sign them (code -69).
+          # Remove debug symbols (Sideloadly fails to sign them, code -69).
           find Payload -name "*.dSYM" -type d -exec rm -rf {} +
+          # Remove bundled XCTest frameworks so the runner uses the device's own ones.
+          find Payload -path "*/Frameworks/XC*.framework" -type d -exec rm -rf {} +
           zip -r WebDriverAgent.ipa Payload > /dev/null
           echo "Created WebDriverAgent.ipa"
 
