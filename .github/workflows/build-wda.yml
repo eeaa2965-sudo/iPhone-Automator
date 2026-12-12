@@ -35,11 +35,10 @@ jobs:
             IPHONEOS_DEPLOYMENT_TARGET=15.0 \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            OTHER_LDFLAGS='-Wl,-client_name,XCTest' \
             > build.log 2>&1
           then
             echo "::error::xcodebuild failed"
-            grep -E "error:|fatal error:|BUILD FAILED|The following build commands failed" build.log | head -40
+            grep -E "error:|fatal error:|ld: |Undefined symbols|Cannot link directly|BUILD FAILED|The following build commands failed" build.log | head -60
             exit 1
           fi
           echo "Build succeeded"
