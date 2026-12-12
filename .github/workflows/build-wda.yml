@@ -37,7 +37,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             OTHER_LDFLAGS='-Wl,-client_name,XCTest' \
-            | xcbeautify || true
+            | xcbeautify
 
       - name: Package .app into an unsigned .ipa
         run: |
