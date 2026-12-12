@@ -27,8 +27,7 @@ jobs:
 
       - name: Build WebDriverAgentRunner (unsigned)
         run: |
-          set -o pipefail
-          xcodebuild build-for-testing \
+          if ! xcodebuild build-for-testing \
             -project WebDriverAgent.xcodeproj \
             -scheme WebDriverAgentRunner \
             -destination 'generic/platform=iOS' \
@@ -37,7 +36,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             OTHER_LDFLAGS='-Wl,-client_name,XCTest' \
-            | xcbeautify
+            > build.log 2>&1
+          then
+            echo "::error::xcodebuild failed"
+            grep -E "error:|fatal error:|BUILD FAILED|The following build commands failed" build.log | head -40
+            exit 1
+          fi
+          echo "Build succeeded"
 
       - name: Package .app into an unsigned .ipa
         run: |
