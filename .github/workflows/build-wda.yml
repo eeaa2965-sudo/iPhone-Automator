@@ -38,10 +38,24 @@ jobs:
             > build.log 2>&1
           then
             echo "::error::xcodebuild failed"
-            grep -E "error:|fatal error:|ld: |Undefined symbols|Cannot link directly|BUILD FAILED|The following build commands failed" build.log | head -60
+            errors=$(grep -E "error:|fatal error:|ld: |Undefined symbols|Cannot link directly|BUILD FAILED|The following build commands failed" build.log | head -60 || true)
+            if [ -n "$errors" ]; then
+              echo "$errors"
+            else
+              echo "No error lines found. Last 60 lines of build.log:"
+              tail -60 build.log
+            fi
             exit 1
           fi
           echo "Build succeeded"
+
+      - name: Upload the build log (only when the job fails)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebDriverAgent-build-log
+          path: build.log
+          if-no-files-found: ignore
 
       - name: Package .app into an unsigned .ipa
         run: |
